@@ -449,6 +449,11 @@ public:
         rclcpp::Time start_scan_time;
         rclcpp::Time end_scan_time;
         double scan_duration;
+        // One executor for the whole loop; rclcpp::spin_some(node) would create a new one
+        // on every scan and is deprecated.
+        rclcpp::executors::SingleThreadedExecutor executor;
+        executor.add_node(shared_from_this());
+
         while (rclcpp::ok() && !need_exit) {
             sl_lidar_response_measurement_node_hq_t nodes[8192];
             size_t   count = _countof(nodes);
@@ -540,7 +545,7 @@ public:
                 }
             }
 
-            rclcpp::spin_some(shared_from_this());
+            executor.spin_some();
         }
 
         // done!

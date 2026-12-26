@@ -1,7 +1,7 @@
 ################################################################################
 # Set minimum required version of cmake, project name and compile options
 ################################################################################
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.16)
 project(rplidar_ros)
 
 if(NOT CMAKE_CXX_STANDARD)
@@ -50,21 +50,27 @@ find_package(std_srvs REQUIRED)
 ################################################################################
 # Build
 ################################################################################
-include_directories(
+# Slamtec's SDK is third-party code: build it once as a static library without warnings
+# and include its headers as SYSTEM, so -Wall -Wextra -Wpedantic only apply to our code.
+add_library(rplidar_sdk STATIC ${RPLIDAR_SDK_SRC})
+set_target_properties(rplidar_sdk PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_compile_options(rplidar_sdk PRIVATE -w)
+target_include_directories(rplidar_sdk SYSTEM PUBLIC
   ${RPLIDAR_SDK_PATH}/include
   ${RPLIDAR_SDK_PATH}/src
-  ${Boost_INCLUDE_DIRS}
 )
 
-add_executable(rplidar_node	src/rplidar_node.cpp ${RPLIDAR_SDK_SRC})
+add_executable(rplidar_node src/rplidar_node.cpp)
 target_link_libraries(rplidar_node PUBLIC
+  rplidar_sdk
   rclcpp::rclcpp
   ${std_srvs_TARGETS}
   ${sensor_msgs_TARGETS}
 )
 
-add_executable(rplidar_composition src/rplidar_node.cpp ${RPLIDAR_SDK_SRC})
+add_executable(rplidar_composition src/rplidar_node.cpp)
 target_link_libraries(rplidar_composition PUBLIC
+  rplidar_sdk
   rclcpp::rclcpp
   ${std_srvs_TARGETS}
   ${sensor_msgs_TARGETS}
